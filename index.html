@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forkuwrap</title>
+<style>
+:root{--line:#3a3a3a;--tab:#4c97ff}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:15px "Helvetica Neue",Arial,sans-serif;background:#111;color:#fff}
+body.editing{background:#e5f0ff;color:#575e75;font-size:13px}
+#bar{background:#333;color:#fff;display:flex;align-items:center;gap:4px;padding:0 8px;height:44px;flex:none;border-bottom:1px solid #444}
+#bar button,.m>button{background:none;border:0;color:#fff;font-weight:700;font-size:13px;padding:8px 10px;border-radius:4px;cursor:pointer}
+#bar button:hover{background:#ffffff1f}
+#bar .sep{width:1px;height:26px;background:#555;margin:0 6px}
+#bar .see{border:1px solid #555;margin-left:2px}#bar .brand{background:#fff;color:#111;margin-left:6px}#bar .brand:hover{background:#ddd}
+.m{position:relative}.dd{display:none;position:absolute;top:100%;left:0;background:#222;border:1px solid #555;border-radius:6px;min-width:210px;z-index:50;padding:4px}
+.m:hover .dd,.m:focus-within .dd{display:block}.dd div{padding:8px 10px;cursor:pointer;border-radius:4px;font-size:13px}.dd div:hover{background:#4c97ff}
+#pview{flex:1;overflow:auto;display:flex;justify-content:center}
+#pcol{width:480px;max-width:100%;padding:12px 0 30px}
+#ctl{display:flex;align-items:center;gap:8px;padding:0 2px 6px}
+#ctl button{background:none;border:0;font-size:24px;cursor:pointer;padding:2px 4px}
+#ctl .fs{margin-left:auto;border:1px solid #444;border-radius:6px;background:#1c1c1c;color:#fff;font-size:18px;width:34px;height:34px}
+#pj{position:relative;width:100%}#project{width:100%;aspect-ratio:4/3;background:#000;border-radius:6px;overflow:hidden}
+#pj:fullscreen{background:#000;display:flex;align-items:center;justify-content:center}#pj:fullscreen #project{height:100%;aspect-ratio:auto;border-radius:0}
+.ov{position:absolute;inset:0;background:#bdbdbd;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ov i{width:80px;height:80px;border-radius:50%;background:#fff;border:4px solid #ccc;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:44px;color:#3b3}
+body.editing .ov{display:none}
+#src{width:100%;margin:14px 0 10px;background:none;border:0;border-bottom:1px solid #333;color:#fff;font-size:23px;padding:4px 2px;outline:0}
+#src::placeholder{color:#777}
+#desc{line-height:1.45;margin:0 0 12px}
+#feat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:250px;overflow-y:auto}
+.fc{cursor:pointer;font-size:13px;overflow:hidden}.fc img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#222;display:block}
+.fc b,.fc small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fc small{color:#999}
+#eview{display:flex;position:fixed;top:44px;left:0;right:0;bottom:24px;visibility:hidden;pointer-events:none}body.editing #eview{position:static;flex:1;min-height:0;visibility:visible;pointer-events:auto}body.editing #pview{display:none}
+#code{flex:1;display:flex;flex-direction:column;min-width:0}
+#tabs{background:#fff;border-bottom:1px solid #d9e3f2;padding:6px 12px;font-weight:700;color:var(--tab)}
+#ws{flex:1;position:relative}#ws>div{position:absolute;inset:0}
+#side{width:488px;display:flex;flex-direction:column;padding:6px;gap:6px;flex:none}
+body.editing #ctl button{color:#575e75}body.editing #ctl .fs{background:#fff;border-color:#d9e3f2;color:#575e75}
+#sprites{background:#fff;border:1px solid #d9e3f2;border-radius:6px;flex:1;overflow:auto;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.sp{width:84px;padding:8px 4px;text-align:center;border:2px solid #d9e3f2;border-radius:6px;cursor:pointer;background:#f9f9f9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp.on{border-color:var(--tab);background:#d9e3f2}
+button.d,button.p{border:1px solid #d9e3f2;border-radius:4px;padding:7px 11px;font-weight:600;cursor:pointer;background:#fff;color:#575e75}button.p{background:var(--tab);color:#fff;border:0}
+dialog{border:1px solid #ccc;border-radius:10px;width:min(760px,92vw);max-height:80vh;padding:0;color:#575e75}
+dialog>div{padding:14px;overflow:auto;max-height:70vh}dialog input[type=text]{width:100%;padding:8px;margin-bottom:8px}
+.ext{border:1px solid #d9e3f2;border-radius:8px;padding:8px;margin:6px 0;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.ext small{display:block;color:#888}label.s{display:flex;gap:8px;align-items:center;margin:8px 0}
+#st{padding:3px 10px;font-size:12px;background:#222;color:#aaa}
+
+body.editing{background:#191919;color:#ddd}
+#ptitle{display:none;margin-left:8px;width:200px;background:#1b1b1b;border:1px dashed #555;border-radius:4px;color:#fff;padding:7px 9px;font-weight:700}body.editing #ptitle{display:block}
+#code{background:#191919}
+#tabs{display:flex;gap:2px;align-items:flex-end;background:#191919;border:0;padding:6px 6px 0;color:#bbb}
+.tab{padding:8px 16px;border-radius:10px 10px 0 0;background:#2a2a2a;cursor:pointer;font-weight:700}.tab.on{background:#101010;color:#ff4c4c}
+#find{margin:0 0 4px 12px;width:200px;background:#2a2a2a;border:1px solid #444;border-radius:4px;color:#fff;padding:5px 8px}
+#ws{background:#101010;border:1px solid #333;border-radius:0 8px 8px 8px;margin:0 6px 6px;overflow:hidden}
+.pane{position:absolute;inset:0;display:none;background:#191919;overflow:auto;z-index:5;color:#ddd}
+#ws.t-costumes #costumes,#ws.t-sounds #sounds{display:flex}#ws.t-costumes #blocks,#ws.t-sounds #blocks,#ws.t-costumes #extbtn,#ws.t-sounds #extbtn{visibility:hidden}
+.pane .list{width:132px;flex:none;border-right:1px solid #333;padding:8px;display:flex;flex-direction:column;gap:8px;overflow:auto;background:#222}
+.pane .det{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.pane input[type=text],#info input,#sn{background:#2a2a2a;border:1px solid #444;border-radius:16px;color:#fff;padding:6px 12px}
+.big{max-width:90%;max-height:300px;background:repeating-conic-gradient(#222 0 25%,#2c2c2c 0 50%) 0/20px 20px;border:1px solid #333;border-radius:6px}
+.pane button,#addbd,#addsp2{background:#ff4c4c;color:#fff;border:0;border-radius:6px;padding:7px 12px;font-weight:700;cursor:pointer}
+#extbtn{position:absolute;left:0;bottom:0;width:62px;height:52px;background:#ff4c4c;border:0;color:#fff;font-size:26px;cursor:pointer;z-index:6;border-radius:0 8px 0 0}
+#side{width:500px;padding:6px 6px 6px 0}#side.small{width:340px}
+#eslot{flex:none}.szb{display:none;border:1px solid #444;border-radius:6px;background:#1c1c1c;color:#fff;width:34px;height:34px;cursor:pointer}body.editing .szb{display:block}
+body.editing #ctl{padding:4px 0 8px}body.editing #ctl .fs{margin-left:0}body.editing #szs{margin-left:auto}
+#info{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#222;border:1px solid #333;border-radius:8px;padding:10px;font-weight:700;font-size:12px}
+#info input{width:70px;border-radius:16px}#info #sn{width:130px}#info button{border:1px solid #444;background:#1c1c1c;color:#fff;border-radius:6px;padding:5px 9px;cursor:pointer}#info button.on{background:#5a2020;border-color:#ff4c4c}
+#lower{display:flex;gap:6px;flex:1;min-height:90px}
+#sprites{background:#222;border:1px solid #333;border-radius:8px;flex:1;overflow:auto;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;position:relative}
+.sp{width:84px;padding:6px 4px 4px;text-align:center;border:2px solid #444;border-radius:8px;cursor:pointer;background:#2a2a2a;color:#ddd;position:relative;font-size:12px;overflow:hidden}
+.sp img{width:100%;height:56px;object-fit:contain;display:block;background:#111;border-radius:4px}.sp span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.sp.on{border-color:#ff4c4c;background:#3a2525}.sp u{position:absolute;top:2px;right:2px;background:#ff4c4c;border-radius:50%;width:20px;height:20px;text-decoration:none;font-size:11px;line-height:20px}
+#stagepan{width:90px;background:#222;border:2px solid #333;border-radius:8px;text-align:center;font-size:12px;font-weight:700;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}#stagepan.on{border-color:#ff4c4c}
+#stagepan img{width:70px;height:52px;object-fit:contain;background:#111}
+.scratchCategoryMenu{background:#161616 !important}.scratchCategoryMenuItem{color:#ccc !important}.scratchCategoryMenuItem.categorySelected{background:#262626 !important}
+.blocklyFlyoutLabelText{fill:#ddd !important}.scratchCategoryMenuRow{color:#ccc}
+#info.nostage{visibility:hidden}
+</style></head><body>
+<div id="bar">
+ <div class="m"><button>⚙ Settings ▾</button><div class="dd"><div id="m-set">Player settings…</div><div id="m-turbo">Toggle turbo mode</div></div></div>
+ <div class="m"><button>File ▾</button><div class="dd"><div id="m-new">New project</div><div id="m-id">Load from ID / URL…</div><div id="open">Load from your computer…</div><div id="save">Save to your computer</div></div></div>
+ <div class="m"><button>✎ Edit ▾</button><div class="dd"><div id="m-flag">Green flag</div><div id="m-stop">Stop all</div><div id="addsp">Upload sprite…</div></div></div>
+ <button id="ext">✚ Extensions</button><button id="adv">⚡ Advanced</button><span class="sep"></span>
+ <input id="ptitle" value="Project" spellcheck="false"><button class="see" id="mode">⟲ See inside</button><button class="brand" id="brand">Forkuwrap</button>
+ <input id="file" type="file" accept=".sb3,.sb2,.sb" hidden><input id="spf" type="file" accept=".sprite3,.sprite2" hidden>
+</div>
+<div id="pview"><div id="pcol"><div id="stagebox">
+  <div id="ctl"><button id="flag" style="color:#3b3">⚑</button><button id="pause" style="color:#fa0">❚❚</button><button id="stop" style="color:#a33">⬤</button><button class="szb" id="szs" title="Small stage">▯</button><button class="szb" id="szl" title="Large stage">▭</button><button class="fs" id="full">⛶</button></div>
+  <div id="pj"><div id="project"></div><div class="ov" id="ov"><i>⚑</i></div></div></div>
+  <input id="src" placeholder="https://scratch.mit.edu/projects/" autocomplete="off">
+  <p id="desc">Forkuwrap runs Scratch projects on TurboWarp's JavaScript compiler so they run really fast. Try it out by inputting a project ID or URL above or choosing a featured project below.</p>
+  <div id="feat"></div></div></div>
+<div id="eview"><div id="code">
+ <div id="tabs"><div class="tab on" data-t="blocks">▤ Code</div><div class="tab" data-t="costumes">🖌 Costumes</div><div class="tab" data-t="sounds">🔊 Sounds</div><input id="find" placeholder="Find (Ctrl+F)"></div>
+ <div id="ws" class="t-blocks"><div id="blocks"></div><button id="extbtn" title="Add extension">✚</button><div id="costumes" class="pane"></div><div id="sounds" class="pane"></div></div></div>
+ <div id="side"><div id="eslot"></div>
+  <div id="info">Sprite <input id="sn" type="text"> ↔ x <input id="sx" type="number"> ↕ y <input id="sy" type="number">
+   Show <button id="sh1">👁</button><button id="sh0">🚫</button> Size <input id="ssz" type="number"> Direction <input id="sdr" type="number"></div>
+  <div id="lower"><div id="sprites"></div><div id="stagepan"><span>Stage</span><img id="bdimg" alt=""><span>Backdrops <b id="bdn">1</b></span><button id="addbd" title="Upload backdrop">🖼＋</button></div></div>
+  <button id="addsp2" style="display:none"></button></div></div>
+<input id="cf" type="file" accept="image/*" hidden><input id="sf" type="file" accept="audio/*" hidden><input id="bf" type="file" accept="image/*" hidden>
+<div id="st">Starting…</div>
+<dialog id="dx"><div><button class="d" onclick="dx.close()" style="float:right">Close</button><h3>Extensions</h3>
+<input type="text" id="xq" placeholder="Search TurboWarp extensions…"><input type="text" id="xu" placeholder="…or paste a custom extension URL, press Enter"><div id="xl">Loading list…</div></div></dialog>
+<dialog id="ds"><div><button class="d" onclick="ds.close()" style="float:right">Close</button><h3>Settings</h3>
+<label class="s"><input type="checkbox" id="turbo"> Turbo mode</label><label class="s"><input type="checkbox" id="interp"> Interpolation (smooth 60 FPS look)</label>
+<label class="s"><input type="checkbox" id="hq" checked> High quality pen</label><label class="s">Framerate <input type="number" id="fps" value="30" min="10" max="250"></label>
+<label class="s">Username <input type="text" id="user" style="width:auto;margin:0"></label></div></dialog>
+<dialog id="da"><div><button class="d" onclick="da.close()" style="float:right">Close</button><h3>Advanced</h3>
+<label class="s"><input type="checkbox" id="comp" checked> Enable compiler (Scratch → JavaScript)</label><label class="s"><input type="checkbox" id="clones"> Infinite clones</label>
+<label class="s"><input type="checkbox" id="misc"> Remove miscellaneous limits</label><label class="s"><input type="checkbox" id="fence"> Remove fencing</label></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@turbowarp/packager@3.14.0/dist/scaffolding/scaffolding-full.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/scratch-blocks@0.2.0-prerelease.20231031171534/dist/web/vertical.js"></script>
+<script>const blockColors = {
+    motion: {
+        primary: '#4C97FF',
+        secondary: '#4280D7',
+        tertiary: '#3373CC',
+        quaternary: '#3373CC'
+    },
+    looks: {
+        primary: '#9966FF',
+        secondary: '#855CD6',
+        tertiary: '#774DCB',
+        quaternary: '#774DCB'
+    },
+    sounds: {
+        primary: '#CF63CF',
+        secondary: '#C94FC9',
+        tertiary: '#BD42BD',
+        quaternary: '#BD42BD'
+    },
+    control: {
+        primary: '#FFAB19',
+        secondary: '#EC9C13',
+        tertiary: '#CF8B17',
+        quaternary: '#CF8B17'
+    },
+    event: {
+        primary: '#FFBF00',
+        secondary: '#E6AC00',
+        tertiary: '#CC9900',
+        quaternary: '#CC9900'
+    },
+    sensing: {
+        primary: '#5CB1D6',
+        secondary: '#47A8D1',
+        tertiary: '#2E8EB8',
+        quaternary: '#2E8EB8'
+    },
+    pen: {
+        primary: '#0fBD8C',
+        secondary: '#0DA57A',
+        tertiary: '#0B8E69',
+        quaternary: '#0B8E69'
+    },
+    operators: {
+        primary: '#59C059',
+        secondary: '#46B946',
+        tertiary: '#389438',
+        quaternary: '#389438'
+    },
+    data: {
+        primary: '#FF8C1A',
+        secondary: '#FF8000',
+        tertiary: '#DB6E00',
+        quaternary: '#DB6E00'
+    },
+    // This is not a new category, but rather for differentiation
+    // between lists and scalar variables.
+    data_lists: {
+        primary: '#FF661A',
+        secondary: '#FF5500',
+        tertiary: '#E64D00',
+        quaternary: '#E64D00'
+    },
+    more: {
+        primary: '#FF6680',
+        secondary: '#FF4D6A',
+        tertiary: '#FF3355',
+        quaternary: '#FF3355'
+    },
+    addons: {
+        primary: '#29beb8',
+        secondary: '#3aa8a4',
+        tertiary: '#3aa8a4',
+        quaternary: '#3aa8a4'
+    },
+    text: '#FFFFFF',
+    workspace: '#F9F9F9',
+    toolboxHover: '#4C97FF',
+    toolboxSelected: '#E9EEF2',
+    toolboxText: '#575E75',
+    toolbox: '#FFFFFF',
+    blackText: '#575E75',
+    flyout: '#F9F9F9',
+    scrollbar: '#CECDCE',
+    scrollbarHover: '#CECDCE',
+    textField: '#FFFFFF',
+    textFieldText: '#575E75',
+    insertionMarker: '#000000',
+    insertionMarkerOpacity: 0.2,
+    dragShadowOpacity: 0.6,
+    stackGlow: '#FFF200',
+    stackGlowSize: 4,
+    stackGlowOpacity: 1,
+    replacementGlow: '#FFFFFF',
+    replacementGlowSize: 2,
+    replacementGlowOpacity: 1,
+    colourPickerStroke: '#FFFFFF',
+    // CSS colours: support RGBA
+    fieldShadow: 'rgba(255, 255, 255, 0.3)',
+    dropDownShadow: 'rgba(0, 0, 0, .3)',
+    numPadBackground: '#547AB2',
+    numPadBorder: '#435F91',
+    numPadActiveBackground: '#435F91',
+    numPadText: 'white', // Do not use hex here, it cannot be inlined with data-uri SVG
+    valueReportBackground: '#FFFFFF',
+    valueReportBorder: '#AAAAAA',
+    valueReportForeground: '#000000',
+    menuHover: 'rgba(0, 0, 0, 0.2)',
+    contextMenuBackground: '#ffffff',
+    contextMenuBorder: '#cccccc',
+    contextMenuForeground: '#000000',
+    contextMenuActiveBackground: '#d6e9f8',
+    contextMenuDisabledForeground: '#cccccc',
+    flyoutLabelColor: '#575E75',
+    checkboxInactiveBackground: '#ffffff',
+    checkboxInactiveBorder: '#c8c8c8',
+    checkboxActiveBackground: '#4C97FF',
+    checkboxActiveBorder: '#3373CC',
+    checkboxCheck: '#ffffff',
+    buttonBorder: '#c6c6c6',
+    buttonActiveBackground: '#ffffff',
+    buttonForeground: '#575E75',
+    zoomIconFilter: 'none',
+    gridColor: '#dddddd'
+};
+
+const extensions = {};
+
+const defaultBlockColors = blockColors;
+
+const categorySeparator = '<sep gap="36"/>';
+
+const blockSeparator = '<sep gap="36"/>'; // At default scale, about 28px
+
+const translate = (id, english) => {
+    return english;
+    return english;
+};
+
+/* eslint-disable no-unused-vars */
+const motion = function (isInitialSetup, isStage, targetId, colors) {
+    const stageSelected = translate(
+        'MOTION_STAGE_SELECTED',
+        'Stage selected: no motion blocks'
+    );
+    // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
+    return `
+    <category name="%{BKY_CATEGORY_MOTION}" id="motion" colour="${colors.primary}" secondaryColour="${colors.tertiary}">
+        ${isStage ? `
+        <label text="${stageSelected}"></label>
+        ` : `
+        <block type="motion_movesteps">
+            <value name="STEPS">
+                <shadow type="math_number">
+                    <field name="NUM">10</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="motion_turnright">
+            <value name="DEGREES">
+                <shadow type="math_number">
+                    <field name="NUM">15</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="motion_turnleft">
+            <value name="DEGREES">
+                <shadow type="math_number">
+                    <field name="NUM">15</field>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="motion_goto">
+            <value name="TO">
+                <shadow type="motion_goto_menu">
+                </shadow>
+            </value>
+        </block>
+        <block type="motion_gotoxy">
+            <value name="X">
+                <shadow id="movex" type="math_number">
+                    <field name="NUM">0</field>
+                </shadow>
+            </value>
+            <value name="Y">
+                <shadow id="movey" type="math_number">
+                    <field name="NUM">0</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="motion_glideto" id="motion_glideto">
+            <value name="SECS">
+                <shadow type="math_number">
+                    <field name="NUM">1</field>
+                </shadow>
+            </value>
+            <value name="TO">
+                <shadow type="motion_glideto_menu">
+                </shadow>
+            </value>
+        </block>
+        <block type="motion_glidesecstoxy">
+            <value name="SECS">
+                <shadow type="math_number">
+                    <field name="NUM">1</field>
+                </shadow>
+            </value>
+            <value name="X">
+                <shadow id="glidex" type="math_number">
+                    <field name="NUM">0</field>
+                </shadow>
+            </value>
+            <value name="Y">
+                <shadow id="glidey" type="math_number">
+                    <field name="NUM">0</field>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="motion_pointindirection">
+            <value name="DIRECTION">
+                <shadow type="math_angle">
+                    <field name="NUM">90</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="motion_pointtowards">
+            <value name="TOWARDS">
+                <shadow type="motion_pointtowards_menu">
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="motion_changexby">
+            <value name="DX">
+                <shadow type="math_number">
+                    <field name="NUM">10</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="motion_setx">
+            <value name="X">
+                <shadow id="setx" type="math_number">
+                    <field name="NUM">0</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="motion_changeyby">
+            <value name="DY">
+                <shadow type="math_number">
+                    <field name="NUM">10</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="motion_sety">
+            <value name="Y">
+                <shadow id="sety" type="math_number">
+                    <field name="NUM">0</field>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="motion_ifonedgebounce"/>
+        ${blockSeparator}
+        <block type="motion_setrotationstyle"/>
+        ${blockSeparator}
+        <block id="${targetId}_xposition" type="motion_xposition"/>
+        <block id="${targetId}_yposition" type="motion_yposition"/>
+        <block id="${targetId}_direction" type="motion_direction"/>`}
+        ${categorySeparator}
+    </category>
+    `;
+};
+
+const xmlEscape = function (unsafe) {
+    return unsafe.replace(/[<>&'"]/g, c => {
+        switch (c) {
+        case '<': return '&lt;';
+        case '>': return '&gt;';
+        case '&': return '&amp;';
+        case '\'': return '&apos;';
+        case '"': return '&quot;';
+        }
+    });
+};
+
+const looks = function (isInitialSetup, isStage, targetId, costumeName, backdropName, colors) {
+    const hello = translate('LOOKS_HELLO', 'Hello!');
+    const hmm = translate('LOOKS_HMM', 'Hmm...');
+    // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
+    return `
+    <category name="%{BKY_CATEGORY_LOOKS}" id="looks" colour="${colors.primary}" secondaryColour="${colors.tertiary}">
+        ${isStage ? '' : `
+        <block type="looks_sayforsecs">
+            <value name="MESSAGE">
+                <shadow type="text">
+                    <field name="TEXT">${hello}</field>
+                </shadow>
+            </value>
+            <value name="SECS">
+                <shadow type="math_number">
+                    <field name="NUM">2</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="looks_say">
+            <value name="MESSAGE">
+                <shadow type="text">
+                    <field name="TEXT">${hello}</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="looks_thinkforsecs">
+            <value name="MESSAGE">
+                <shadow type="text">
+                    <field name="TEXT">${hmm}</field>
+                </shadow>
+            </value>
+            <value name="SECS">
+                <shadow type="math_number">
+                    <field name="NUM">2</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="looks_think">
+            <value name="MESSAGE">
+                <shadow type="text">
+                    <field name="TEXT">${hmm}</field>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        `}
+        ${isStage ? `
+            <block type="looks_switchbackdropto">
+                <value name="BACKDROP">
+                    <shadow type="looks_backdrops">
+                        <field name="BACKDROP">${backdropName}</field>
+                    </shadow>
+                </value>
+            </block>
+            <block type="looks_switchbackdroptoandwait">
+                <value name="BACKDROP">
+                    <shadow type="looks_backdrops">
+                        <field name="BACKDROP">${backdropName}</field>
+                    </shadow>
+                </value>
+            </block>
+            <block type="looks_nextbackdrop"/>
+        ` : `
+            <block id="${targetId}_switchcostumeto" type="looks_switchcostumeto">
+                <value name="COSTUME">
+                    <shadow type="looks_costume">
+                        <field name="COSTUME">${costumeName}</field>
+                    </shadow>
+                </value>
+            </block>
+            <block type="looks_nextcostume"/>
+            <block type="looks_switchbackdropto">
+                <value name="BACKDROP">
+                    <shadow type="looks_backdrops">
+                        <field name="BACKDROP">${backdropName}</field>
+                    </shadow>
+                </value>
+            </block>
+            <block type="looks_nextbackdrop"/>
+            ${blockSeparator}
+            <block type="looks_changesizeby">
+                <value name="CHANGE">
+                    <shadow type="math_number">
+                        <field name="NUM">10</field>
+                    </shadow>
+                </value>
+            </block>
+            <block type="looks_setsizeto">
+                <value name="SIZE">
+                    <shadow type="math_number">
+                        <field name="NUM">100</field>
+                    </shadow>
+                </value>
+            </block>
+        `}
+        ${blockSeparator}
+        <block type="looks_changeeffectby">
+            <value name="CHANGE">
+                <shadow type="math_number">
+                    <field name="NUM">25</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="looks_seteffectto">
+            <value name="VALUE">
+                <shadow type="math_number">
+                    <field name="NUM">0</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="looks_cleargraphiceffects"/>
+        ${blockSeparator}
+        ${isStage ? '' : `
+            <block type="looks_show"/>
+            <block type="looks_hide"/>
+        ${blockSeparator}
+            <block type="looks_gotofrontback"/>
+            <block type="looks_goforwardbackwardlayers">
+                <value name="NUM">
+                    <shadow type="math_integer">
+                        <field name="NUM">1</field>
+                    </shadow>
+                </value>
+            </block>
+        `}
+        ${isStage ? `
+            <block id="backdropnumbername" type="looks_backdropnumbername"/>
+        ` : `
+            <block id="${targetId}_costumenumbername" type="looks_costumenumbername"/>
+            <block id="backdropnumbername" type="looks_backdropnumbername"/>
+            <block id="${targetId}_size" type="looks_size"/>
+        `}
+        ${categorySeparator}
+    </category>
+    `;
+};
+
+const sound = function (isInitialSetup, isStage, targetId, soundName, colors) {
+    // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
+    return `
+    <category name="%{BKY_CATEGORY_SOUND}" id="sound" colour="${colors.primary}" secondaryColour="${colors.tertiary}">
+        <block id="${targetId}_sound_playuntildone" type="sound_playuntildone">
+            <value name="SOUND_MENU">
+                <shadow type="sound_sounds_menu">
+                    <field name="SOUND_MENU">${soundName}</field>
+                </shadow>
+            </value>
+        </block>
+        <block id="${targetId}_sound_play" type="sound_play">
+            <value name="SOUND_MENU">
+                <shadow type="sound_sounds_menu">
+                    <field name="SOUND_MENU">${soundName}</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="sound_stopallsounds"/>
+        ${blockSeparator}
+        <block type="sound_changeeffectby">
+            <value name="VALUE">
+                <shadow type="math_number">
+                    <field name="NUM">10</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="sound_seteffectto">
+            <value name="VALUE">
+                <shadow type="math_number">
+                    <field name="NUM">100</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="sound_cleareffects"/>
+        ${blockSeparator}
+        <block type="sound_changevolumeby">
+            <value name="VOLUME">
+                <shadow type="math_number">
+                    <field name="NUM">-10</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="sound_setvolumeto">
+            <value name="VOLUME">
+                <shadow type="math_number">
+                    <field name="NUM">100</field>
+                </shadow>
+            </value>
+        </block>
+        <block id="${targetId}_volume" type="sound_volume"/>
+        ${categorySeparator}
+    </category>
+    `;
+};
+
+const events = function (isInitialSetup, isStage, targetId, colors) {
+    // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
+    return `
+    <category name="%{BKY_CATEGORY_EVENTS}" id="events" colour="${colors.primary}" secondaryColour="${colors.tertiary}">
+        <block type="event_whenflagclicked"/>
+        <block type="event_whenkeypressed">
+        </block>
+        ${isStage ? `
+            <block type="event_whenstageclicked"/>
+        ` : `
+            <block type="event_whenthisspriteclicked"/>
+        `}
+        <block type="event_whenbackdropswitchesto">
+        </block>
+        ${blockSeparator}
+        <block type="event_whengreaterthan">
+            <value name="VALUE">
+                <shadow type="math_number">
+                    <field name="NUM">10</field>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="event_whenbroadcastreceived">
+        </block>
+        <block type="event_broadcast">
+            <value name="BROADCAST_INPUT">
+                <shadow type="event_broadcast_menu"></shadow>
+            </value>
+        </block>
+        <block type="event_broadcastandwait">
+            <value name="BROADCAST_INPUT">
+              <shadow type="event_broadcast_menu"></shadow>
+            </value>
+        </block>
+        ${categorySeparator}
+    </category>
+    `;
+};
+
+const control = function (isInitialSetup, isStage, targetId, colors) {
+    // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
+    return `
+    <category
+        name="%{BKY_CATEGORY_CONTROL}"
+        id="control"
+        colour="${colors.primary}"
+        secondaryColour="${colors.tertiary}">
+        <block type="control_wait">
+            <value name="DURATION">
+                <shadow type="math_positive_number">
+                    <field name="NUM">1</field>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="control_repeat">
+            <value name="TIMES">
+                <shadow type="math_whole_number">
+                    <field name="NUM">10</field>
+                </shadow>
+            </value>
+        </block>
+        <block id="forever" type="control_forever"/>
+        ${blockSeparator}
+        <block type="control_if"/>
+        <block type="control_if_else"/>
+        <block id="wait_until" type="control_wait_until"/>
+        <block id="repeat_until" type="control_repeat_until"/>
+        <block id="while" type="control_while"/>
+        ${blockSeparator}
+        <block type="control_stop"/>
+        ${blockSeparator}
+        ${isStage ? `
+            <block type="control_create_clone_of">
+                <value name="CLONE_OPTION">
+                    <shadow type="control_create_clone_of_menu"/>
+                </value>
+            </block>
+        ` : `
+            <block type="control_start_as_clone"/>
+            <block type="control_create_clone_of">
+                <value name="CLONE_OPTION">
+                    <shadow type="control_create_clone_of_menu"/>
+                </value>
+            </block>
+            <block type="control_delete_this_clone"/>
+        `}
+        ${categorySeparator}
+    </category>
+    `;
+};
+
+const sensing = function (isInitialSetup, isStage, targetId, colors) {
+    const name = translate('SENSING_ASK_TEXT', 'What\'s your name?');
+    // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
+    return `
+    <category
+        name="%{BKY_CATEGORY_SENSING}"
+        id="sensing"
+        colour="${colors.primary}"
+        secondaryColour="${colors.tertiary}">
+        ${isStage ? '' : `
+            <block type="sensing_touchingobject">
+                <value name="TOUCHINGOBJECTMENU">
+                    <shadow type="sensing_touchingobjectmenu"/>
+                </value>
+            </block>
+            <block type="sensing_touchingcolor">
+                <value name="COLOR">
+                    <shadow type="colour_picker"/>
+                </value>
+            </block>
+            <block type="sensing_coloristouchingcolor">
+                <value name="COLOR">
+                    <shadow type="colour_picker"/>
+                </value>
+                <value name="COLOR2">
+                    <shadow type="colour_picker"/>
+                </value>
+            </block>
+            <block type="sensing_distanceto">
+                <value name="DISTANCETOMENU">
+                    <shadow type="sensing_distancetomenu"/>
+                </value>
+            </block>
+            ${blockSeparator}
+        `}
+        ${isInitialSetup ? '' : `
+            <block id="askandwait" type="sensing_askandwait">
+                <value name="QUESTION">
+                    <shadow type="text">
+                        <field name="TEXT">${name}</field>
+                    </shadow>
+                </value>
+            </block>
+        `}
+        <block id="answer" type="sensing_answer"/>
+        ${blockSeparator}
+        <block type="sensing_keypressed">
+            <value name="KEY_OPTION">
+                <shadow type="sensing_keyoptions"/>
+            </value>
+        </block>
+        <block type="sensing_mousedown"/>
+        <block type="sensing_mousex"/>
+        <block type="sensing_mousey"/>
+        ${isStage ? '' : `
+            ${blockSeparator}
+            '<block type="sensing_setdragmode" id="sensing_setdragmode"></block>'+
+            ${blockSeparator}
+        `}
+        ${blockSeparator}
+        <block id="loudness" type="sensing_loudness"/>
+        ${blockSeparator}
+        <block id="timer" type="sensing_timer"/>
+        <block type="sensing_resettimer"/>
+        ${blockSeparator}
+        <block id="of" type="sensing_of">
+            <value name="OBJECT">
+                <shadow id="sensing_of_object_menu" type="sensing_of_object_menu"/>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block id="current" type="sensing_current"/>
+        <block type="sensing_dayssince2000"/>
+        ${blockSeparator}
+        <block id="online" type="sensing_online"/>
+        <block type="sensing_username"/>
+        ${categorySeparator}
+    </category>
+    `;
+};
+
+const operators = function (isInitialSetup, isStage, targetId, colors) {
+    const apple = translate('OPERATORS_JOIN_APPLE', 'apple');
+    const banana = translate('OPERATORS_JOIN_BANANA', 'banana');
+    const letter = translate('OPERATORS_LETTEROF_APPLE', 'a');
+    // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
+    return `
+    <category
+        name="%{BKY_CATEGORY_OPERATORS}"
+        id="operators"
+        colour="${colors.primary}"
+        secondaryColour="${colors.tertiary}">
+        <block type="operator_add">
+            <value name="NUM1">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+            <value name="NUM2">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+        </block>
+        <block type="operator_subtract">
+            <value name="NUM1">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+            <value name="NUM2">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+        </block>
+        <block type="operator_multiply">
+            <value name="NUM1">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+            <value name="NUM2">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+        </block>
+        <block type="operator_divide">
+            <value name="NUM1">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+            <value name="NUM2">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="operator_random">
+            <value name="FROM">
+                <shadow type="math_number">
+                    <field name="NUM">1</field>
+                </shadow>
+            </value>
+            <value name="TO">
+                <shadow type="math_number">
+                    <field name="NUM">10</field>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="operator_gt">
+            <value name="OPERAND1">
+                <shadow type="text">
+                    <field name="TEXT"/>
+                </shadow>
+            </value>
+            <value name="OPERAND2">
+                <shadow type="text">
+                    <field name="TEXT">50</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="operator_lt">
+            <value name="OPERAND1">
+                <shadow type="text">
+                    <field name="TEXT"/>
+                </shadow>
+            </value>
+            <value name="OPERAND2">
+                <shadow type="text">
+                    <field name="TEXT">50</field>
+                </shadow>
+            </value>
+        </block>
+        <block type="operator_equals">
+            <value name="OPERAND1">
+                <shadow type="text">
+                    <field name="TEXT"/>
+                </shadow>
+            </value>
+            <value name="OPERAND2">
+                <shadow type="text">
+                    <field name="TEXT">50</field>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="operator_and"/>
+        <block type="operator_or"/>
+        <block type="operator_not"/>
+        ${blockSeparator}
+        ${isInitialSetup ? '' : `
+            <block type="operator_join">
+                <value name="STRING1">
+                    <shadow type="text">
+                        <field name="TEXT">${apple} </field>
+                    </shadow>
+                </value>
+                <value name="STRING2">
+                    <shadow type="text">
+                        <field name="TEXT">${banana}</field>
+                    </shadow>
+                </value>
+            </block>
+            <block type="operator_letter_of">
+                <value name="LETTER">
+                    <shadow type="math_whole_number">
+                        <field name="NUM">1</field>
+                    </shadow>
+                </value>
+                <value name="STRING">
+                    <shadow type="text">
+                        <field name="TEXT">${apple}</field>
+                    </shadow>
+                </value>
+            </block>
+            <block type="operator_length">
+                <value name="STRING">
+                    <shadow type="text">
+                        <field name="TEXT">${apple}</field>
+                    </shadow>
+                </value>
+            </block>
+            <block type="operator_contains" id="operator_contains">
+              <value name="STRING1">
+                <shadow type="text">
+                  <field name="TEXT">${apple}</field>
+                </shadow>
+              </value>
+              <value name="STRING2">
+                <shadow type="text">
+                  <field name="TEXT">${letter}</field>
+                </shadow>
+              </value>
+            </block>
+        `}
+        ${blockSeparator}
+        <block type="operator_mod">
+            <value name="NUM1">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+            <value name="NUM2">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+        </block>
+        <block type="operator_round">
+            <value name="NUM">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+        </block>
+        ${blockSeparator}
+        <block type="operator_mathop">
+            <value name="NUM">
+                <shadow type="math_number">
+                    <field name="NUM"/>
+                </shadow>
+            </value>
+        </block>
+        ${categorySeparator}
+    </category>
+    `;
+};
+
+const variables = function (isInitialSetup, isStage, targetId, colors) {
+    // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
+    return `
+    <category
+        name="%{BKY_CATEGORY_VARIABLES}"
+        id="variables"
+        colour="${colors.primary}"
+        secondaryColour="${colors.tertiary}"
+        custom="VARIABLE">
+    </category>
+    `;
+};
+
+const myBlocks = function (isInitialSetup, isStage, targetId, colors) {
+    // Note: the category's secondaryColour matches up with the blocks' tertiary color, both used for border color.
+    return `
+    <category
+        name="%{BKY_CATEGORY_MYBLOCKS}"
+        id="myBlocks"
+        colour="${colors.primary}"
+        secondaryColour="${colors.tertiary}"
+        custom="PROCEDURE">
+    </category>
+    `;
+};
+
+// eslint-disable-next-line max-len
+const extraTurboWarpBlocks = `
+<block type="argument_reporter_boolean"><field name="VALUE">is compiled?</field></block>
+<block type="argument_reporter_boolean"><field name="VALUE">is TurboWarp?</field></block>
+`;
+/* eslint-enable no-unused-vars */
+
+const xmlOpen = '<xml style="display: none">';
+const xmlClose = '</xml>';
+
+/**
+ * @param {!boolean} isInitialSetup - Whether the toolbox is for initial setup. If the mode is "initial setup",
+ * blocks with localized default parameters (e.g. ask and wait) should not be loaded. (LLK/scratch-gui#5445)
+ * @param {?boolean} isStage - Whether the toolbox is for a stage-type target. This is always set to true
+ * when isInitialSetup is true.
+ * @param {?string} targetId - The current editing target
+ * @param {?Array.<object>} categoriesXML - optional array of `{id,xml}` for categories. This can include both core
+ * and other extensions: core extensions will be placed in the normal Scratch order; others will go at the bottom.
+ * @property {string} id - the extension / category ID.
+ * @property {string} xml - the `<category>...</category>` XML for this extension / category.
+ * @param {?string} costumeName - The name of the default selected costume dropdown.
+ * @param {?string} backdropName - The name of the default selected backdrop dropdown.
+ * @param {?string} soundName -  The name of the default selected sound dropdown.
+ * @param {?object} colors - The colors for the theme.
+ * @returns {string} - a ScratchBlocks-style XML document for the contents of the toolbox.
+ */
+const makeToolboxXML = function (isInitialSetup, isStage = true, targetId, categoriesXML = [],
+    costumeName = '', backdropName = '', soundName = '', colors = defaultBlockColors) {
+    isStage = isInitialSetup || isStage;
+    const gap = [categorySeparator];
+
+    costumeName = xmlEscape(costumeName);
+    backdropName = xmlEscape(backdropName);
+    soundName = xmlEscape(soundName);
+
+    categoriesXML = categoriesXML.slice();
+    const moveCategory = categoryId => {
+        const index = categoriesXML.findIndex(categoryInfo => categoryInfo.id === categoryId);
+        if (index >= 0) {
+            // remove the category from categoriesXML and return its XML
+            const [categoryInfo] = categoriesXML.splice(index, 1);
+            return categoryInfo.xml;
+        }
+        // return `undefined`
+    };
+    const motionXML = moveCategory('motion') || motion(isInitialSetup, isStage, targetId, colors.motion);
+    const looksXML = moveCategory('looks') ||
+        looks(isInitialSetup, isStage, targetId, costumeName, backdropName, colors.looks);
+    const soundXML = moveCategory('sound') || sound(isInitialSetup, isStage, targetId, soundName, colors.sounds);
+    const eventsXML = moveCategory('event') || events(isInitialSetup, isStage, targetId, colors.event);
+    const controlXML = moveCategory('control') || control(isInitialSetup, isStage, targetId, colors.control);
+    const sensingXML = moveCategory('sensing') || sensing(isInitialSetup, isStage, targetId, colors.sensing);
+    const operatorsXML = moveCategory('operators') || operators(isInitialSetup, isStage, targetId, colors.operators);
+    const variablesXML = moveCategory('data') || variables(isInitialSetup, isStage, targetId, colors.data);
+    const myBlocksXML = moveCategory('procedures') || myBlocks(isInitialSetup, isStage, targetId, colors.more);
+
+    // Always display TurboWarp blocks as the first extension, if it exists,
+    // and also add an "is compiled?" block to the top.
+    let turbowarpXML = moveCategory('tw');
+    if (turbowarpXML && !turbowarpXML.includes(extraTurboWarpBlocks)) {
+        turbowarpXML = turbowarpXML.replace('<block', `${extraTurboWarpBlocks}<block`);
+    }
+
+    const everything = [
+        xmlOpen,
+        motionXML, gap,
+        looksXML, gap,
+        soundXML, gap,
+        eventsXML, gap,
+        controlXML, gap,
+        sensingXML, gap,
+        operatorsXML, gap,
+        variablesXML, gap,
+        myBlocksXML
+    ];
+
+    if (turbowarpXML) {
+        everything.push(gap, turbowarpXML);
+    }
+
+    for (const extensionCategory of categoriesXML) {
+        everything.push(gap, extensionCategory.xml);
+    }
+
+    everything.push(xmlClose);
+    return everything.join('\n');
+};
+
+window.makeToolboxXML = makeToolboxXML;
+</script>
+<script>
+const $=i=>document.getElementById(i), SB=window.Blockly, st=t=>$('st').textContent=t;
+const MEDIA='https://cdn.jsdelivr.net/npm/scratch-blocks@0.2.0-prerelease.20231031171534/media/';
+const EXT='https://extensions.turbowarp.org/';
+let sc,vm,ws;
+const DEFAULT={targets:[{isStage:true,name:'Stage',variables:{},lists:{},broadcasts:{},blocks:{},comments:{},currentCostume:0,costumes:[{assetId:'cd21514d0531fdffb22204e0ec5ed84a',name:'backdrop1',md5ext:'cd21514d0531fdffb22204e0ec5ed84a.svg',dataFormat:'svg',rotationCenterX:240,rotationCenterY:180}],sounds:[],volume:100,layerOrder:0,tempo:60,videoTransparency:50,videoState:'on',textToSpeechLanguage:null},
+{isStage:false,name:'Sprite1',variables:{},lists:{},broadcasts:{},blocks:{},comments:{},currentCostume:0,costumes:[{assetId:'bcf454acf82e4504149f7ffe07081dbc',name:'costume1',md5ext:'bcf454acf82e4504149f7ffe07081dbc.svg',dataFormat:'svg',rotationCenterX:48,rotationCenterY:50}],sounds:[],volume:100,layerOrder:1,visible:true,x:0,y:0,size:100,direction:90,draggable:false,rotationStyle:'all around'}],monitors:[],extensions:[],meta:{semver:'3.0.0',vm:'0.2.0',agent:''}};
+
+function settings(){vm.setTurboMode($('turbo').checked);vm.setFramerate(+$('fps').value||30);vm.setInterpolation($('interp').checked);
+ vm.setCompilerOptions({enabled:$('comp').checked});
+ vm.setRuntimeOptions({maxClones:$('clones').checked?Infinity:300,miscLimits:!$('misc').checked,fencing:!$('fence').checked});
+ try{sc.renderer.setUseHighQualityRender($('hq').checked)}catch(e){} sc.setUsername($('user').value)}
+
+function toolbox(){const t=vm.editingTarget;if(!t||!ws)return;
+ const stage=vm.runtime.getTargetForStage();if(!stage)return;const c=t.getCostumes(), snd=t.getSounds();
+ const xml=makeToolboxXML(false,t.isStage,t.id,vm.runtime.getBlocksXML(t),(c[t.currentCostume]||{}).name||'',(stage.getCostumes()[stage.currentCostume]||{}).name||'',snd.length?snd[snd.length-1].name:'');
+ ws.updateToolbox(xml)}
+
+function define(list){if(!list||!list.length)return;const j=[],dyn=[];
+ list.forEach(b=>{if(b.info&&b.info.isDynamic)dyn.push(b);else if(b.json)j.push(b.json)});
+ if(j.length)SB.defineBlocksWithJsonArray(j);
+ dyn.forEach(b=>{SB.Blocks[b.json.type]={init(){this.jsonInit(b.json)}}})}
+
+function initBlocks(){
+ for(const n of['from_extension','default_extension_colors'])try{SB.Extensions.register(n,function(){})}catch(e){}
+ SB.prompt=(m,d,cb)=>{const t=window.prompt(m,d);cb(t,[],{isLocal:false,isCloud:false})};
+ SB.Procedures.externalProcedureDefCallback=(mut,cb)=>{
+  let code=window.prompt('Block name. Use %s for a text/number input, %b for a boolean input:',mut?mut.getAttribute('proccode'):'my block');if(!code)return;
+  if(mut&&code===mut.getAttribute('proccode'))return cb(mut);
+  const n=(code.match(/%[sb]/g)||[]),ids=n.map((_,i)=>'arg'+Math.random().toString(36).slice(2,8)+i);
+  const x=SB.Xml.textToDom('<xml><mutation proccode="'+code.replace(/"/g,'&quot;')+'" argumentids=\''+JSON.stringify(ids)+'\' argumentnames=\''+JSON.stringify(n.map((_,i)=>'arg'+(i+1)))+'\' argumentdefaults=\''+JSON.stringify(n.map(a=>a==='%b'?'false':''))+'\' warp="false"></mutation></xml>');
+  cb(x.firstChild)};
+ ws=SB.inject($('blocks'),{comments:true,collapse:false,media:MEDIA,oneBasedIndex:true,scrollbars:true,sounds:false,trashcan:true,
+  grid:{spacing:40,length:2,colour:'#2a2a2a'},zoom:{controls:true,wheel:true,startScale:.675},toolbox:makeToolboxXML(true),toolboxPosition:'start',
+  colours:{workspace:'#101010',flyout:'#1a1a1a',toolbox:'#161616',toolboxSelected:'#262626',scrollbar:'#555',scrollbarHover:'#777',insertionMarker:'#000000',insertionMarkerOpacity:.2,fieldShadow:'rgba(255,255,255,0.3)',dragShadowOpacity:.6}});
+ ws.addChangeListener(vm.blockListener);
+ ws.getFlyout().getWorkspace().addChangeListener(vm.flyoutBlockListener);
+ vm.addListener('workspaceUpdate',d=>{
+  ws.removeChangeListener(vm.blockListener);
+  try{const dom=SB.Xml.textToDom(d.xml);SB.Events.disable();SB.Xml.clearWorkspaceAndLoadFromXml(dom,ws);}catch(e){console.error(e)}finally{SB.Events.enable()}
+  ws.addChangeListener(vm.blockListener);toolbox();sprites(true)});
+ const onExt=info=>{define(info.blocks);define(info.menus);toolbox()};
+ vm.addListener('EXTENSION_ADDED',onExt);
+ vm.addListener('BLOCKSINFO_UPDATE',info=>{define(info.blocks);define(info.menus);toolbox()});
+ vm.addListener('targetsUpdate',sprites);
+ addEventListener('resize',()=>SB.svgResize(ws));
+}
+
+let tab='blocks',sig='';
+const durl=c=>{if(!c)return '';try{return c.asset.encodeDataURI()}catch(e){return 'https://assets.scratch.mit.edu/internalapi/asset/'+(c.md5||c.assetId+'.'+c.dataFormat)+'/get/'}};
+function sprites(force){const T=vm.runtime.targets.filter(x=>x.isOriginal),e=vm.editingTarget,stg=vm.runtime.getTargetForStage();if(!stg||!e){info();return}
+ const s=T.map(x=>x.id+(x.sprite?x.sprite.name:'')+x.currentCostume+x.getCostumes().length+x.getSounds().length).join('|')+(e&&e.id);
+ info();if(s===sig&&!force)return;sig=s;const el=$('sprites');el.innerHTML='';
+ T.filter(x=>!x.isStage).forEach(x=>{const d=document.createElement('div');d.className='sp'+(x===e?' on':'');
+  d.innerHTML='<img alt=""><span></span>'+(x===e?'<u>🗑</u>':'');d.querySelector('img').src=durl(x.getCostumes()[x.currentCostume]);d.querySelector('span').textContent=x.sprite.name;
+  d.onclick=()=>vm.setEditingTarget(x.id);const u=d.querySelector('u');if(u)u.onclick=ev=>{ev.stopPropagation();vm.deleteSprite(x.id)};el.appendChild(d)});
+ $('stagepan').classList.toggle('on',e===stg);$('bdn').textContent=stg.getCostumes().length;try{$('bdimg').src=durl(stg.getCostumes()[stg.currentCostume])}catch(x){}
+ if(tab==='costumes')costumes();if(tab==='sounds')sounds()}
+function info(){const t=vm.editingTarget;if(!t)return;const a=document.activeElement,set=(i,v)=>{if(a!==$(i))$(i).value=v};
+ set('sn',t.isStage?'Stage':t.sprite.name);$('info').classList.toggle('nostage',t.isStage);
+ if(!t.isStage){set('sx',Math.round(t.x));set('sy',Math.round(t.y));set('ssz',Math.round(t.size));set('sdr',Math.round(t.direction));$('sh1').classList.toggle('on',t.visible);$('sh0').classList.toggle('on',!t.visible)}}
+const redraw=()=>{vm.runtime.requestRedraw();info()};
+$('sn').onchange=()=>vm.renameSprite(vm.editingTarget.id,$('sn').value);
+$('sx').onchange=()=>{vm.editingTarget.setXY(+$('sx').value,vm.editingTarget.y);redraw()};$('sy').onchange=()=>{vm.editingTarget.setXY(vm.editingTarget.x,+$('sy').value);redraw()};
+$('ssz').onchange=()=>{vm.editingTarget.setSize(+$('ssz').value);redraw()};$('sdr').onchange=()=>{vm.editingTarget.setDirection(+$('sdr').value);redraw()};
+$('sh1').onclick=()=>{vm.editingTarget.setVisible(true);redraw()};$('sh0').onclick=()=>{vm.editingTarget.setVisible(false);redraw()};
+$('stagepan').onclick=()=>vm.setEditingTarget(vm.runtime.getTargetForStage().id);
+
+function setTab(n){tab=n;$('ws').className='t-'+n;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===n));sprites(true);setTimeout(()=>SB.svgResize(ws),0)}
+document.querySelectorAll('.tab').forEach(x=>x.onclick=()=>setTab(x.dataset.t));
+$('extbtn').onclick=()=>$('ext').click();
+$('szs').onclick=()=>{$('side').classList.add('small');setTimeout(()=>{sc.relayout();SB.svgResize(ws)},50)};$('szl').onclick=()=>{$('side').classList.remove('small');setTimeout(()=>{sc.relayout();SB.svgResize(ws)},50)};
+let fi=0;$('find').onkeydown=e=>{if(e.key!=='Enter')return;const q=$('find').value.toLowerCase(),b=ws.getAllBlocks().filter(x=>x.toString().toLowerCase().includes(q));if(!b.length)return st('No blocks match');const x=b[fi++%b.length];x.select();ws.centerOnBlock(x.id)};
+addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='f'&&document.body.classList.contains('editing')){e.preventDefault();$('find').focus()}});
+
+const mk=(tag,cls,html)=>{const d=document.createElement(tag);if(cls)d.className=cls;if(html!=null)d.innerHTML=html;return d};
+function costumes(){const t=vm.editingTarget,el=$('costumes');if(!t)return;const cs=t.getCostumes();el.innerHTML='';const L=mk('div','list'),D=mk('div','det');el.append(L,D);
+ cs.forEach((c,i)=>{const d=mk('div','sp'+(i===t.currentCostume?' on':''),'<img alt=""><span></span>');d.querySelector('img').src=durl(c);d.querySelector('span').textContent=(i+1)+'. '+c.name;d.onclick=()=>{t.setCostume(i);redraw();sprites(true)};L.appendChild(d)});
+ const up=mk('button','','＋ Upload');up.onclick=()=>$('cf').click();L.appendChild(up);
+ const c=cs[t.currentCostume];if(!c)return;const n=mk('input');n.type='text';n.value=c.name;n.onchange=()=>{vm.renameCostume(t.currentCostume,n.value);sprites(true)};
+ const im=mk('img','big');im.src=durl(c);const bar=mk('div');bar.style.cssText='display:flex;gap:8px';
+ const del=mk('button','','Delete');del.onclick=()=>{if(cs.length>1){vm.deleteCostume(t.currentCostume);sprites(true)}};
+ const dl=mk('button','','Download');dl.onclick=()=>Object.assign(mk('a'),{href:durl(c),download:c.name+'.'+c.dataFormat}).click();bar.append(del,dl);
+ D.append(n,im,bar,mk('small','','The paint editor isn\'t included in Forkuwrap yet. Upload PNG/JPG/SVG images instead.'))}
+function sounds(){const t=vm.editingTarget,el=$('sounds');if(!t)return;const ss=t.getSounds();el.innerHTML='';const L=mk('div','list'),D=mk('div','det');el.append(L,D);
+ ss.forEach((s,i)=>{const d=mk('div','sp'+(i===sndSel?' on':''),'<span></span><span></span>');d.children[0].textContent=(i+1)+'. 🔊';d.children[1].textContent=s.name;d.onclick=()=>{sndSel=i;sounds()};L.appendChild(d)});
+ const up=mk('button','','＋ Upload');up.onclick=()=>$('sf').click();L.appendChild(up);const s=ss[sndSel]||ss[0];if(!s)return D.append(mk('div','','No sounds. Upload one with the button on the left.'));
+ const n=mk('input');n.type='text';n.value=s.name;n.onchange=()=>{vm.renameSound(ss.indexOf(s),n.value);sounds()};
+ const pl=mk('button','','▶ Play');pl.onclick=()=>{const a=new Audio(s.asset.encodeDataURI());a.play()};
+ const del=mk('button','','Delete');del.onclick=()=>{vm.deleteSound(ss.indexOf(s));sndSel=0;sprites(true)};
+ const bar=mk('div');bar.style.cssText='display:flex;gap:8px';bar.append(pl,del);D.append(n,bar,mk('div','',(s.sampleCount/s.rate).toFixed(2)+'s · '+s.rate+' Hz · '+s.dataFormat.toUpperCase()))}
+let sndSel=0;
+const readF=f=>f.arrayBuffer();
+async function addImage(f,backdrop){const buf=await readF(f),svg=/svg/.test(f.type)||/\.svg$/i.test(f.name),S=sc.storage;let w=480,h=360,fmt=svg?'svg':(/jpe?g/.test(f.type)?'jpg':'png');
+ if(!svg){const u=URL.createObjectURL(f),im=new Image();await new Promise(r=>{im.onload=r;im.src=u});w=im.width;h=im.height}
+ const a=S.createAsset(svg?S.AssetType.ImageVector:S.AssetType.ImageBitmap,fmt,new Uint8Array(buf),null,true);
+ const o={name:f.name.replace(/\.[^.]+$/,''),dataFormat:fmt,asset:a,md5:a.assetId+'.'+fmt,assetId:a.assetId,rotationCenterX:svg?240:w/2,rotationCenterY:svg?180:h/2,bitmapResolution:svg?1:1};
+ await (backdrop?vm.addBackdrop(o.md5,o):vm.addCostume(o.md5,o,vm.editingTarget.id));sprites(true)}
+async function addSnd(f){const buf=await readF(f),S=sc.storage,fmt=(f.name.split('.').pop()||'wav').toLowerCase(),ctx=new AudioContext(),ab=await ctx.decodeAudioData(buf.slice(0));
+ const a=S.createAsset(S.AssetType.Sound,fmt,new Uint8Array(buf),null,true);await vm.addSound({name:f.name.replace(/\.[^.]+$/,''),dataFormat:fmt,asset:a,md5:a.assetId+'.'+fmt,assetId:a.assetId,rate:ab.sampleRate,sampleCount:ab.length},vm.editingTarget.id);sprites(true)}
+$('cf').onchange=e=>run(()=>addImage(e.target.files[0],false));$('bf').onchange=e=>run(()=>addImage(e.target.files[0],true));$('sf').onchange=e=>run(()=>addSnd(e.target.files[0]));
+$('addbd').onclick=ev=>{ev.stopPropagation();$('bf').click()};
+
+/* ---- Forkuwrap built-in extension: "Forkuwrap?" is true here, 0 on plain Scratch ---- */
+class ForkuwrapExt{getInfo(){return{id:'forkuwrap',name:'Forkuwrap',color1:'#ff4c4c',color2:'#e03a3a',color3:'#c02e2e',blocks:[{opcode:'isForkuwrap',blockType:'Boolean',text:'Forkuwrap?'}]}}isForkuwrap(){return true}}
+function forkuwrapAlways(){vm.runtime._primitives.forkuwrap_isForkuwrap=()=>true}  // works even if the extension is never added
+function addForkuwrap(){if(!vm.extensionManager.isExtensionLoaded('forkuwrap'))vm.extensionManager._registerInternalExtension(new ForkuwrapExt());forkuwrapAlways();st('Forkuwrap extension added')}
+
+function init(){
+ sc=new Scaffolding.Scaffolding();sc.setup();sc.appendTo($('project'));vm=sc.vm;
+ const s=sc.storage;s.addWebStore([s.AssetType.ImageVector,s.AssetType.ImageBitmap,s.AssetType.Sound],a=>`https://assets.scratch.mit.edu/internalapi/asset/${a.assetId}.${a.dataFormat}/get/`);
+ s.onprogress=(t,d)=>st(`Assets ${d}/${t}`);
+ initBlocks();settings();forkuwrapAlways();vm.start();
+ vm.runtime.on('PROJECT_RUN_START',()=>$('flag').style.outline='2px solid #fff');vm.runtime.on('PROJECT_RUN_STOP',()=>$('flag').style.outline='');
+}
+async function load(data,name){st('Loading '+name+'…');resume();await vm.loadProject(data);
+ vm.setEditingTarget(vm.runtime.targets[1]?vm.runtime.targets[1].id:vm.runtime.targets[0].id);vm.emitWorkspaceUpdate();sc.relayout();settings();st('Loaded '+name);ov(true)}
+async function fetchProject(v){const m=v.match(/(\d{3,})/);
+ if(/^https?:/.test(v)&&!/scratch\.mit\.edu|turbowarp\.org/.test(v))return(await fetch(v)).arrayBuffer();
+ if(!m)throw Error('Enter a project ID or URL');let tok='';
+ for(const u of['https://api.scratch.mit.edu/projects/'+m[1],'https://trampoline.turbowarp.org/api/projects/'+m[1]])try{const r=await fetch(u);if(r.ok){tok=(await r.json()).project_token;break}}catch(e){}
+ const r=await fetch(`https://projects.scratch.mit.edu/${m[1]}?token=${tok}`);if(!r.ok)throw Error('Download failed');return r.arrayBuffer()}
+const run=async f=>{try{await f()}catch(e){st('Error: '+e.message);console.error(e)}};
+
+
+const ov=s=>{$('ov').style.display=s?'flex':'none'};
+const blur=()=>document.activeElement&&document.activeElement.blur();
+const doLoad=v=>run(async()=>{v=(v||'').trim();if(!v)return;$('src').value=v;await load(await fetchProject(v),v);history.replaceState(null,'','#'+v.replace(/\D/g,''))});
+$('src').onkeydown=e=>e.key==='Enter'&&doLoad($('src').value);
+$('m-id').onclick=()=>{blur();doLoad(prompt('Project ID or URL:'))};
+$('m-new').onclick=()=>{blur();run(()=>load(JSON.stringify(DEFAULT),'new project'))};
+$('open').onclick=()=>{blur();$('file').click()};
+$('file').onchange=e=>run(async()=>load(await e.target.files[0].arrayBuffer(),e.target.files[0].name));
+$('save').onclick=()=>{blur();run(async()=>Object.assign(document.createElement('a'),{href:URL.createObjectURL(await vm.saveProjectSb3()),download:($('ptitle').value||'project')+'.sb3'}).click())};
+const flag=()=>{ov(false);resume();sc.greenFlag()};
+$('flag').onclick=$('m-flag').onclick=()=>{blur();flag()};$('ov').onclick=flag;
+$('stop').onclick=$('m-stop').onclick=()=>{blur();resume();sc.stopAll()};
+let paused=false,pausedAt=0;
+function resume(){if(!paused)return;paused=false;$('pause').textContent='❚❚';
+ try{const c=vm.runtime.ioDevices.clock._projectTimer;c.startTime+=performance.now()-pausedAt}catch(e){}
+ vm.runtime.frameLoop.start();try{vm.runtime.audioEngine.audioContext.resume()}catch(e){}}
+function pause(){if(paused)return;paused=true;pausedAt=performance.now();$('pause').textContent='▶';
+ vm.runtime.frameLoop.stop();try{vm.runtime.audioEngine.audioContext.suspend()}catch(e){}}
+$('pause').onclick=()=>paused?resume():pause();
+$('full').onclick=()=>$('pj').requestFullscreen();document.addEventListener('fullscreenchange',()=>sc&&sc.relayout());
+$('m-set').onclick=()=>{blur();ds.showModal()};$('adv').onclick=()=>da.showModal();
+$('m-turbo').onclick=()=>{blur();$('turbo').checked=!$('turbo').checked;settings();st('Turbo mode '+($('turbo').checked?'on':'off'))};
+document.querySelectorAll('#ds input,#da input').forEach(i=>i.oninput=i.onchange=settings);
+$('addsp').onclick=()=>{blur();$('spf').click()};$('spf').onchange=e=>run(async()=>{await vm.addSprite(await e.target.files[0].arrayBuffer())});
+function view(edit){document.body.classList.toggle('editing',edit);$(edit?'eslot':'pcol').prepend($('stagebox'));
+ $('mode').textContent=edit?'⟲ See Project Page':'⟲ See inside';setTimeout(()=>{sc.relayout();SB.svgResize(ws)},60)}
+$('mode').onclick=()=>view(!document.body.classList.contains('editing'));
+$('brand').onclick=()=>{view(false);scrollTo(0,0)};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];f&&run(async()=>load(await f.arrayBuffer(),f.name))});
+fetch('https://api.scratch.mit.edu/explore/projects?mode=trending&q=*&language=en&limit=18').then(r=>r.json()).then(a=>a.forEach(p=>{
+ const d=document.createElement('div');d.className='fc';d.innerHTML='<img alt=""><b></b><small></small>';
+ d.querySelector('img').src='https://uploads.scratch.mit.edu/get_image/project/'+p.id+'_282x218.png';
+ d.querySelector('b').textContent=p.title;d.querySelector('small').textContent='by '+(p.author&&p.author.username);
+ d.onclick=()=>doLoad(String(p.id));$('feat').appendChild(d)})).catch(()=>{$('feat').textContent='Featured projects unavailable (offline?).'});
+let exts=[];const BUILT=[['pen','Pen'],['music','Music'],['text2speech','Text to Speech'],['translate','Translate'],['videoSensing','Video Sensing'],['makeymakey','Makey Makey']];
+async function addExt(u){try{if(u==='forkuwrap'){addForkuwrap();return}await vm.extensionManager.loadExtensionURL(u);st('Added '+u)}catch(e){st('Extension error: '+e.message)}}
+function renderExt(){const q=$('xq').value.toLowerCase(),box=$('xl');box.innerHTML='';
+ const all=[{n:'Forkuwrap',d:'Built-in. Adds a "Forkuwrap?" block: true in Forkuwrap, 0 on plain Scratch. Works even if you never add it.',u:'forkuwrap'}].concat(BUILT.map(([id,n])=>({n,d:'Built-in Scratch extension',u:id}))).concat(exts.map(x=>({n:x.name,d:x.description||'',u:EXT+x.slug+'.js'})));
+ all.filter(x=>(x.n+x.d).toLowerCase().includes(q)).forEach(x=>{const r=document.createElement('div');r.className='ext';
+  r.innerHTML='<div><b></b><small></small></div>';r.querySelector('b').textContent=x.n;r.querySelector('small').textContent=x.d;
+  const b=document.createElement('button');b.className='p';b.textContent='Add';b.onclick=()=>addExt(x.u);r.appendChild(b);box.appendChild(r)})}
+$('ext').onclick=async()=>{dx.showModal();renderExt();if(!exts.length)try{exts=(await(await fetch(EXT+'generated-metadata/extensions-v0.json')).json()).extensions;renderExt()}catch(e){$('xl').textContent='Could not load the extension list: '+e.message}};
+$('xq').oninput=renderExt;$('xu').onkeydown=e=>e.key==='Enter'&&addExt($('xu').value.trim());
+
+init();$('m-new').click();const h=location.hash.slice(1);if(/^\d+$/.test(h))doLoad(h);
+</script></body></html>
